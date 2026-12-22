@@ -1,0 +1,32 @@
+# Python build and interpreter files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+.agents/
+.idea/
+.vscode/
+
+# Generated test captures and agent runtime state
+dead-signal-game/tests/shots/
+.github/modernize/.runtime/
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
