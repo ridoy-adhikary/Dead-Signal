@@ -4,6 +4,18 @@ A 2D top-down horror / mystery / survival game in **Python + Pygame Zero**, buil
 Version 2.0 blueprint (`idea.txt`). Daniel follows a radio signal from his missing sister Emily
 into the abandoned town of Black Hollow.
 
+## Game preview
+
+![Exploring Black Hollow with a flashlight in the rain](../docs/media/exploration.gif)
+
+*Main Street exploration, captured from the game with scripted inputs.*
+
+![Driving along the highway toward the facility](../docs/media/highway.gif)
+
+*Highway driving with headlights, obstacles, fuel, and vehicle health.*
+
+See the [repository README](../README.md#game-preview) for the title screen and capture instructions.
+
 ## Play
 
 **Windows, easiest:** double-click `run_game.bat` (uses your installed Python and installs

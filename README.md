@@ -4,6 +4,26 @@ An offline, single-player, top-down horror mystery made with **Python and Pygame
 
 Daniel receives a radio transmission from his sister Emily, who disappeared three years ago. Following her signal into Black Hollow, he explores abandoned buildings, fights creatures and armed guards, restores emergency power, and uncovers the experiment beneath the town.
 
+## Game preview
+
+![DEAD SIGNAL title screen with the main menu](docs/media/title-screen.png)
+
+*Figure 1. The game's title screen and main menu.*
+
+### Explore Black Hollow
+
+![Animated gameplay showing Daniel walking through rainy Main Street and aiming his flashlight](docs/media/exploration.gif)
+
+*Figure 2. Main Street exploration: movement, mouse-directed flashlight, rain, and the objective HUD.*
+
+### Drive to the facility
+
+![Animated highway gameplay showing the car, headlights, road obstacles, fuel, and health](docs/media/highway.gif)
+
+*Figure 3. The highway section, with steering, obstacles, headlights, and vehicle status.*
+
+These looping six-second GIFs are captured from the actual game renderer using scripted inputs. To regenerate them, install the game dependencies, put FFmpeg on PATH, and run `python tools/capture_previews.py` from the repository root.
+
 ## Features
 
 - Five exploration areas: Main Street, Police Station, Memorial Hospital, Service Depot, and Underground Facility.
