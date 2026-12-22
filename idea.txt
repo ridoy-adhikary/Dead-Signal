@@ -1,0 +1,1642 @@
+DEAD SIGNAL — Complete Playable Game Development Blueprint (Version 2.0)
+
+**Project:** DEAD SIGNAL — The Town That Disappeared  
+**Genre:** 2D story-driven horror / mystery / survival / action  
+**Technology:** Python + Pygame Zero (windowed desktop game)  
+**Target:** A complete, offline, single-player playable vertical slice with clear character/environment art, smooth object animation, reliable controls, and a polished 3-minute demonstration  
+**Development philosophy:** Build a complete playable core first, then improve the visual quality in controlled passes. Do not move to the next stage until the current verification checklist passes.
+
+---
+
+## 0. Project vision and scope
+
+### Story premise
+Daniel receives a strange emergency radio transmission from his younger sister, who disappeared three years ago. The transmission warns him not to enter Black Hollow. He drives there anyway. The town is abandoned, its electricity is gone, strange creatures roam, and radio broadcasts seem to come from people who should be dead. As he searches for his sister, he uncovers the truth about a disaster and a hidden experiment beneath the town.
+
+### Player experience
+The player should:
+1. Explore a dark town and investigate objects.
+2. Collect clues, keys, ammunition, healing items, and fuel.
+3. Avoid or fight monsters.
+4. Aim and shoot with the mouse.
+5. Solve simple environmental puzzles.
+6. Drive a vehicle during a dedicated driving section.
+7. Progress through story chapters and make a final choice.
+
+### MVP (must finish first)
+A complete, small game is more valuable than an unfinished large game. Build this minimum version before adding optional content:
+
+- Main menu and controls screen
+- One town map with several connected areas
+- Player movement and collision with walls
+- Flashlight / darkness visual effect (simple implementation is acceptable)
+- One enemy type with basic movement and attack
+- Player health and enemy health
+- Pistol shooting, ammunition, and reload
+- At least 3 collectible items
+- One key and one locked door
+- One puzzle (e.g., switch sequence)
+- One short driving section
+- Story dialogue and clue collection
+- One complete ending
+- Pause menu, game-over screen, restart, and exit
+- Sound effects for a few key actions
+- A visible objective / HUD
+
+### Features to defer until the MVP is verified
+Do not start with:
+- Multiple large maps
+- Complex enemy AI
+- Several weapon classes
+- Full inventory crafting
+- Procedural maps
+- Advanced lighting/shadows
+- Long animated cutscenes
+- Multiple branching endings
+- Online features
+- 3D graphics
+
+After the MVP is complete, add optional improvements such as additional enemy types, weapons, endings, boss encounter, more clues, screen shake, particles, and sound/music.
+
+---
+
+## 1. Development environment
+
+### Recommended setup
+Use a dedicated Python virtual environment. This avoids dependency conflicts and keeps the project reproducible.
+
+### Recommended Python version
+Use a currently supported Python 3 version that Pygame Zero supports. If installation problems occur, use Python 3.11 or 3.12 rather than experimenting with a very new interpreter.
+
+### Install
+From a terminal:
+
+```bash
+mkdir dead-signal-game
+cd dead-signal-game
+python -m venv .venv
+```
+
+Activate the environment:
+
+**Windows PowerShell**
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+**Windows Command Prompt**
+```cmd
+.venv\Scripts\activate.bat
+```
+
+**macOS / Linux**
+```bash
+source .venv/bin/activate
+```
+
+Upgrade pip and install Pygame Zero:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install pgzero
+```
+
+Check installation:
+
+```bash
+python -m pip show pgzero
+python -c "import pgzero; print('Pygame Zero import OK')"
+```
+
+If `pgzero` cannot be imported, stop and fix the environment before writing game code.
+
+### IDE
+Recommended: VS Code or PyCharm.
+
+In VS Code:
+1. Open the `dead-signal-game` folder.
+2. Select the interpreter inside `.venv`.
+3. Create `game.py`.
+4. Use the integrated terminal with the virtual environment activated.---
+
+## 2. Windowed application launch
+
+Pygame Zero runs a desktop game window. The simplest launch command is:
+
+```bash
+pgzrun game.py
+```
+
+The game should create a window, not run as a command-line text game.
+
+### Basic window settings
+Pygame Zero uses special global functions and variables:
+- `WIDTH`
+- `HEIGHT`
+- `TITLE`
+- `draw()`
+- `update()`
+- `on_key_down()`
+- `on_key_up()`
+- `on_mouse_down()`
+- `on_mouse_move()`
+- `clock.schedule()` / `clock.schedule_interval()`
+
+Example starter file:
+
+```python
+WIDTH = 960
+HEIGHT = 600
+TITLE = "DEAD SIGNAL — The Town That Disappeared"
+
+def draw():
+    screen.fill((12, 14, 18))
+    screen.draw.text("DEAD SIGNAL", center=(WIDTH // 2, HEIGHT // 2),
+                    fontsize=64, color="white")
+
+def update():
+    pass
+```
+
+Launch it:
+
+```bash
+pgzrun game.py
+```
+
+### Window verification gate
+Pass all checks before continuing:
+- [ ] A window opens.
+- [ ] The title is visible in the operating-system title bar.
+- [ ] The DEAD SIGNAL text appears.
+- [ ] The window can be resized only if you intentionally support resizing (otherwise keep a fixed resolution).
+- [ ] Close button exits the game without a traceback.
+
+If the window does not open, investigate the terminal error before continuing.
+
+---
+
+## 3. Project structure
+
+Create this structure progressively. Do not create empty complexity all at once.
+
+```text
+dead-signal-game/
+├── game.py                  # Pygame Zero entry point and main loop callbacks
+├── settings.py              # Screen size, colors, tuning constants
+├── player.py                # Player movement, health, weapons, inventory
+├── enemy.py                 # Enemy behavior and damage
+├── world.py                 # Map, walls, doors, interactables
+├── items.py                 # Item definitions and pickups
+├── story.py                 # Dialogue, clues, chapter/objective logic
+├── vehicle.py               # Driving-mode controls and vehicle state
+├── ui.py                    # HUD, menus, dialogue panels
+├── collision.py              # Reusable collision helpers
+├── tests/                    # Small automated tests for logic
+├── assets/
+│   ├── images/
+│   │   ├── player/
+│   │   ├── enemies/
+│   │   ├── environment/
+│   │   ├── items/
+│   │   └── ui/
+│   ├── sounds/
+│   └── music/
+├── docs/
+│   ├── design.md
+│   └── testing-log.md
+└── README.md
+```
+
+### Architecture rules
+- Keep each file responsible for one major system.
+- Keep game rules out of drawing code where possible.
+- Use simple classes for objects that have state (player, enemy, vehicle, item).
+- Keep `game.py` as the coordinator.
+- Use constants for tuning values; avoid scattered “magic numbers.”
+- Add one feature at a time and test it immediately.
+- Do not copy large blocks of code blindly: understand each system enough to explain it in the presentation.
+
+---
+
+## 4. Core gameplay design
+
+### Main gameplay loop
+**Explore → Find clues/items → Survive → Solve puzzles → Travel → Reveal story → Progress**
+
+### Modes / states
+Use a single state variable such as `game_state`:
+
+- `MENU`
+- `INTRO`
+- `EXPLORATION`
+- `DIALOGUE`
+- `PUZZLE`
+- `DRIVING`
+- `PAUSED`
+- `GAME_OVER`
+- `ENDING`
+
+Avoid trying to run all modes simultaneously. A state controls which input and update logic is active.
+
+### Controls (initial proposal)
+**Exploration**
+- W / A / S / D or arrow keys: move
+- E: interact / investigate
+- Mouse: aim
+- Left mouse button: fire
+- R: reload
+- Space: dodge (optional; add only after basic combat works)
+- I: inventory (optional)
+- Esc: pause
+
+**Driving**
+- W: accelerate
+- S: brake / reverse
+- A / D: steer
+- E: exit / interact when stopped (optional)
+
+Use contextual controls: when the game state is `DRIVING`, W/A/S/D control the car rather than the walking player.
+
+### Game systems
+| System | MVP behavior | Verification |
+|---|---|---|
+| Movement | 4-direction movement | Player responds and stops correctly |
+| Collision | Player cannot cross solid walls | Test every wall edge |
+| Health | Player takes damage; health cannot exceed maximum | Damage/heal test |
+| Combat | Mouse-aimed pistol, bullets, ammo | Shoot, hit, miss, reload |
+| Enemy | Basic chase and contact attack | Enemy moves and damages player |
+| Items | Pickups disappear and affect inventory/stats | Collect each item once |
+| Door | Locked until key/condition | Test locked and unlocked |
+| Puzzle | Switch/code interaction | Wrong input fails, correct input succeeds |
+| Story | Dialogue and clues | Dialogue advances and clue is recorded |
+| Driving | Speed, steering, fuel, car health, obstacles | Drive, collide, stop, exit |
+| HUD | Health/ammo/fuel/objective | Values update correctly |
+| State | Menu/pause/game-over/ending | No input leaks between states |---
+
+## 5. Step-by-step development plan with verification gates
+
+### Phase 1 — Create and launch the window
+
+**Goal:** A working desktop window with a title and a simple scene.
+
+1. Create `game.py`.
+2. Add `WIDTH`, `HEIGHT`, `TITLE`.
+3. Add a `draw()` function.
+4. Add an empty `update()` function.
+5. Launch with `pgzrun game.py`.
+
+**Verify:**
+- Window opens and closes.
+- No traceback.
+- Text and background draw every frame.
+- The game window is the actual application interface.
+
+**Checkpoint:** `P01_WINDOW_OK`
+
+---
+
+### Phase 2 — Main menu and state switching
+
+**Goal:** A main menu with Start, Controls, and Quit.
+
+1. Add `game_state = "MENU"`.
+2. Draw menu buttons (simple rectangles and text are sufficient).
+3. Use mouse input to select menu options.
+4. Start should switch to `EXPLORATION`.
+5. Controls should show a controls panel.
+6. Quit should safely close the application.
+
+**Verify:**
+- Menu appears first.
+- Start enters gameplay.
+- Controls panel is readable.
+- Return/back works.
+- Quit works.
+- Menu input does not move or shoot the player.
+
+**Checkpoint:** `P02_MENU_OK`
+
+---
+
+### Phase 3 — Player movement and collision
+
+**Goal:** A controllable player in a test room.
+
+1. Create `player.py` and a `Player` class.
+2. Store position, speed, health, maximum health, and facing direction.
+3. Read movement input in the exploration state.
+4. Use a rectangle/circle collision shape.
+5. Create a few solid walls.
+6. Resolve collision by axis (move X, test; move Y, test) to reduce corner sticking.
+7. Clamp the player to world bounds.
+
+**Verify:**
+- Player moves in all directions.
+- Diagonal movement is not faster (normalize or limit).
+- Player cannot pass walls.
+- Player cannot leave map boundaries.
+- Collision does not permanently trap the player.
+- Pause/menu states ignore movement.
+
+**Checkpoint:** `P03_MOVEMENT_COLLISION_OK`
+
+---
+
+### Phase 4 — Camera and map
+
+**Goal:** A small town map larger than the screen, or a screen-sized map for the first MVP.
+
+Start with a single-screen room/map. If the MVP is stable, implement a camera:
+- World coordinates for player and objects.
+- Camera offset calculated from player position.
+- Draw world objects using camera offset.
+- Keep the camera within map bounds.
+
+**Verify:**
+- Player and world objects use the same coordinate system.
+- Camera follows player smoothly (or immediately if simple).
+- Walls remain aligned with the player.
+- Screen edges do not show unintended gaps.
+
+**Checkpoint:** `P04_MAP_OK`
+
+---
+
+### Phase 5 — Interaction and item pickups
+
+**Goal:** Search objects, collect items, and unlock a door.
+
+1. Create an interactable object class or simple interaction records.
+2. Add E-key interaction.
+3. Use a distance check to choose the nearest interactable.
+4. Add item types:
+   - Key
+   - Ammunition
+   - Health pack
+   - Clue
+5. Add a locked door.
+6. Door requires the correct key or story flag.
+
+**Verify:**
+- E interacts only within range.
+- Items are collected once.
+- Health pack only increases health up to maximum.
+- Key is recorded.
+- Locked door remains locked without key.
+- Door opens with key/condition.
+- Clue appears in the journal/list.
+
+**Checkpoint:** `P05_INTERACTION_ITEMS_OK`
+
+---
+
+### Phase 6 — Enemy and survival
+
+**Goal:** One enemy that can detect/chase/attack the player.
+
+1. Create `enemy.py`.
+2. Enemy has position, speed, health, attack range, and attack cooldown.
+3. MVP AI:
+   - If player is within detection distance, move toward player.
+   - If in attack range and cooldown is ready, damage player.
+   - If player leaves detection range, stop or return to a simple patrol point.
+4. Add an enemy health/death state.
+5. Add player health and game-over transition.
+
+**Verify:**
+- Enemy is stationary outside detection range or follows the defined behavior.
+- Enemy moves toward the player when detected.
+- Enemy cannot attack every frame (cooldown works).
+- Enemy dies when health reaches zero.
+- Player health decreases on attack.
+- Game-over appears at zero health.
+- Restart returns to a clean state.**Checkpoint:** `P06_ENEMY_SURVIVAL_OK`
+
+---
+
+### Phase 7 — Shooting and ammunition
+
+**Goal:** Mouse-aimed shooting with bullet movement and hit detection.
+
+1. Create bullet objects with position, direction, speed, and lifetime.
+2. On left click, create a bullet if ammo is available and the weapon cooldown permits.
+3. Direction is calculated from player position to mouse position.
+4. Move bullets each update.
+5. Detect bullet-enemy collisions.
+6. Apply damage and remove hit bullets.
+7. Add reload using R.
+8. Use a finite magazine and reserve ammunition.
+
+**Verify:**
+- Player can aim in all directions.
+- Click fires only when ammo is available.
+- Bullets travel in the expected direction.
+- Bullets can hit an enemy.
+- Missed bullets expire or leave the world.
+- Ammo decreases exactly once per shot.
+- Reload restores the magazine but does not exceed reserve ammo.
+- Enemy dies at zero health.
+- Shooting is disabled in menus, dialogue, pause, and driving mode.
+
+**Checkpoint:** `P07_COMBAT_OK`
+
+---
+
+### Phase 8 — Horror atmosphere
+
+**Goal:** Establish horror through presentation and gameplay—not only dark colors.
+
+Add in this order:
+1. Dark palette and environmental silhouettes.
+2. Flashlight cone or simple illuminated radius.
+3. Ambient sound (wind, distant noise).
+4. Intermittent radio messages.
+5. Flickering light (small, controlled effect).
+6. Optional screen shake on damage.
+7. Optional fog/overlay if performance and readability remain good.
+
+**Verify:**
+- The player can still navigate.
+- Clues and interactables remain readable.
+- Effects do not obscure essential UI.
+- Sound volume can be lowered or muted.
+- Flicker does not cause distracting rapid flashing.
+
+**Checkpoint:** `P08_ATMOSPHERE_OK`
+
+---
+
+### Phase 9 — Story, dialogue, and clues
+
+**Goal:** Deliver a short coherent story through interaction.
+
+Implement:
+- Dialogue box
+- Dialogue sequence/lines
+- Continue/close input
+- Clue collection
+- Objective updates
+- Chapter transitions
+
+Recommended short MVP story:
+1. **Arrival:** Daniel reaches the town; radio transmission repeats his sister’s warning.
+2. **Town:** Find a newspaper describing the 15-year-old disaster.
+3. **Police station:** Find a report linking the sister to the closed facility.
+4. **Hospital:** Solve a switch puzzle and unlock the basement.
+5. **Facility:** Reveal the experiment and the sister’s connection.
+6. **Ending:** Choose to escape, rescue, or destroy the evidence (MVP may implement only one ending initially).
+
+**Verify:**
+- Dialogue displays in order.
+- Player cannot accidentally shoot during dialogue.
+- Clues are recorded once.
+- Objectives update when required flags are set.
+- Chapter transition occurs only when the required task is completed.
+- Story state survives area transitions.
+
+**Checkpoint:** `P09_STORY_OK`
+
+---
+
+### Phase 10 — Puzzle
+
+**Goal:** One fair puzzle that uses clues.
+
+MVP puzzle example:
+- Four switches are labelled 1–4.
+- A clue provides a sequence.
+- Player activates switches in order.
+- Incorrect sequence resets or gives feedback.
+- Correct sequence opens a door.
+
+**Verify:**
+- Puzzle instructions are understandable.
+- Correct sequence unlocks the target.
+- Incorrect sequence does not unlock it.
+- Reset behavior is clear.
+- Puzzle cannot be triggered repeatedly to break progression.
+
+**Checkpoint:** `P10_PUZZLE_OK`
+
+---
+
+### Phase 11 — Driving mode
+
+**Goal:** A short vehicle segment with a different control mode.
+
+Keep driving simple and top-down. It is not necessary to create a realistic physics simulation.
+
+Vehicle state:
+- Position
+- Speed
+- Steering
+- Fuel
+- Vehicle health
+- Maximum speed
+
+MVP behavior:
+- W accelerates.
+- S brakes/reverses.
+- A/D steer.
+- Speed is limited.
+- Obstacles cause damage or reduce speed.
+- Fuel pickups or a small fuel budget create a simple constraint.
+- Reaching a checkpoint exits driving mode and returns to exploration/story.
+
+**Verify:**
+- Driving state changes input behavior.
+- Player movement controls are not active while driving.
+- Car does not accelerate beyond maximum speed.
+- Steering works at low and high speed (tune as needed).
+- Obstacles have a clear collision response.
+- Fuel and vehicle health update.
+- A checkpoint can be reached.
+- Driving can be completed without getting stuck.
+- Returning to exploration resets/places the player correctly.**Checkpoint:** `P11_DRIVING_OK`
+
+---
+
+### Phase 12 — HUD and menus
+
+HUD elements:
+- Health
+- Ammo / reserve
+- Objective
+- Clue count
+- Fuel and car health (only during driving)
+- Optional inventory panel
+
+Menu elements:
+- Start
+- Controls
+- Resume
+- Restart
+- Return to menu
+- Quit
+
+**Verify:**
+- UI values reflect actual game data.
+- Text is readable at the target resolution.
+- HUD does not cover important gameplay.
+- Pause freezes enemies, bullets, timers, and vehicle movement.
+- Restart resets all game state.
+- Quit exits cleanly.
+
+**Checkpoint:** `P12_UI_OK`
+
+---
+
+### Phase 13 — Complete MVP and ending
+
+**Goal:** One full beginning-to-end playable loop.
+
+MVP progression:
+1. Menu
+2. Intro/radio
+3. Town exploration
+4. Find key/clue
+5. Enemy encounter
+6. Puzzle
+7. Driving section
+8. Facility
+9. Final confrontation or story reveal
+10. Ending
+11. Game-over/restart available
+
+**Verify complete playthrough:**
+- [ ] Start from menu.
+- [ ] Every objective can be completed.
+- [ ] No softlock (player cannot become stuck with no way forward).
+- [ ] Required items/keys can be obtained.
+- [ ] Puzzle solution works.
+- [ ] Driving section is completable.
+- [ ] Player can win.
+- [ ] Player can lose.
+- [ ] Restart works after both win and loss.
+- [ ] Ending appears and is understandable.
+- [ ] No crash during a full run.
+
+**Checkpoint:** `P13_MVP_COMPLETE`
+
+---
+
+### Phase 14 — Polish and presentation readiness
+
+Add only after the full game works:
+- Sound effects
+- Music / ambience
+- Better sprites
+- Sprite animation
+- More enemy variety
+- More clues
+- More weapons
+- Additional ending
+- Screen shake
+- Particles
+- Score/best score
+- Improved title screen
+- Settings / volume
+- Save progress (optional)
+
+**Verification:**
+- Every polish feature is tested independently.
+- No new feature breaks the completed playthrough.
+- Performance remains smooth.
+- The game can be launched reliably from the project folder.
+
+**Checkpoint:** `P14_PRESENTATION_READY`
+
+---
+
+## 6. Suggested game object design
+
+### Player
+Properties:
+- `x`, `y`
+- `speed`
+- `health`, `max_health`
+- `facing`
+- `ammo`, `reserve_ammo`
+- `weapon_cooldown`
+- `inventory`
+- `clues`
+
+Methods (suggested):
+- `move(...)`
+- `take_damage(amount)`
+- `heal(amount)`
+- `shoot(target)`
+- `reload()`
+- `interact(target)`
+- `draw(...)`
+
+### Enemy
+Properties:
+- `x`, `y`
+- `health`
+- `speed`
+- `detection_range`
+- `attack_range`
+- `attack_cooldown`
+- `state` (`idle`, `chase`, `attack`, `dead`)
+
+Methods:
+- `update(player, dt)`
+- `take_damage(amount)`
+- `draw(...)`
+
+### Bullet
+Properties:
+- position
+- velocity
+- damage
+- lifetime
+
+Methods:
+- `update(dt)`
+- `draw()`
+
+### Item / Interactable
+Properties:
+- type
+- position
+- name
+- collected/used
+- interaction radius
+- story requirement
+
+### Vehicle
+Properties:
+- position
+- speed
+- maximum speed
+- fuel
+- health
+- steering
+
+Methods:
+- `update(dt, input)`
+- `collide(obstacle)`
+- `draw()`
+
+### Story manager
+Properties:
+- current chapter
+- objectives
+- dialogue
+- story flags
+- collected clues
+- choices
+
+Methods:
+- `advance_dialogue()`
+- `collect_clue(id)`
+- `set_flag(id)`
+- `update_objective()`
+- `check_chapter_progress()`
+
+---
+
+## 7. Technical library and references
+
+Use the smallest practical library set. Do not install libraries “just in case.”
+
+### Core
+| Library/tool | Use | Required? |
+|---|---|---|
+| Python 3 | Programming language | Yes |
+| Pygame Zero (`pgzero`) | Window, drawing, input, clock, sound, actors | Yes |
+| Pygame (dependency / optional direct use) | Lower-level surfaces, Rects, math, advanced input if needed | Usually available through Pygame Zero |
+| Standard library `math` | Vector calculations, distance, angles | Yes |
+| `random` | Controlled random events/item placement | Optional |
+| `pathlib` | File/path handling | Optional |
+| `json` | Save/settings files | Optional |
+| `unittest` | Basic automated logic tests | Recommended |
+| `logging` | Debug information | Optional |
+
+### Asset creation (optional)
+| Tool | Use |
+|---|---|
+| Piskel | Simple pixel-art sprites |
+| LibreSprite / Aseprite | Pixel-art editing |
+| Audacity | Edit/trim audio |
+| Kenney assets | Free game assets; check license for each package |
+| OpenGameArt | Community assets; check each asset’s license and attribution |
+| Pixabay / other free sound sources | Sound; verify the license before using |**Asset rule:** Keep an asset source and license note in `docs/asset-credits.md`. Never assume every asset found online is free for redistribution.
+
+### Official documentation
+- Python: https://docs.python.org/3/
+- Pygame Zero: https://pygame-zero.readthedocs.io/
+- Pygame: https://www.pygame.org/docs/
+- Python `math`: https://docs.python.org/3/library/math.html
+- Python `random`: https://docs.python.org/3/library/random.html
+- Python `json`: https://docs.python.org/3/library/json.html
+- Python `unittest`: https://docs.python.org/3/library/unittest.html
+
+### Pygame Zero concepts to learn in this project
+- Window constants: `WIDTH`, `HEIGHT`, `TITLE`
+- `draw()`: draw the current frame
+- `update()`: update game logic
+- Keyboard: `keyboard`, key callbacks
+- Mouse: `mouse`, mouse callbacks
+- `Actor`: sprite object and position
+- `screen.draw.*`: shapes/text
+- `screen.blit()`: image drawing
+- `clock`: scheduled actions
+- `sounds`: audio assets
+- `music`: background music
+- `Rect`: collision rectangle (Pygame support may be used where necessary)
+- `animate()`: simple animation support
+- `play()` / music control: audio behavior
+
+Learn a concept only when the current phase needs it.
+
+---
+
+## 8. Input, movement, and collision notes
+
+### Movement
+Use a consistent update approach. If the game uses `dt` (elapsed time), movement should be expressed as speed multiplied by `dt`, so it is less dependent on frame rate.
+
+Concept:
+```python
+distance = speed * dt
+```
+
+### Diagonal movement
+If both horizontal and vertical input are active, normalize the movement vector or reduce diagonal speed. Otherwise diagonal movement is faster.
+
+### Collision
+For the first version:
+- Use rectangles for walls and doors.
+- Use circles or rectangles for enemies and bullets.
+- Test movement separately along X and Y.
+- Remove or disable collision for objects that are destroyed/opened.
+
+### Collision test cases
+- Player approaches wall from left.
+- Player approaches wall from right.
+- Player approaches wall from above.
+- Player approaches wall from below.
+- Player pushes into wall at a corner.
+- Player walks along wall.
+- Player touches map boundary.
+- Player collides with enemy.
+- Bullet hits enemy.
+- Bullet hits wall (if implemented).
+
+---
+
+## 9. Story content and game progression
+
+### Chapter outline (MVP-friendly)
+
+**Chapter 1 — Arrival**
+- Driving introduction or brief scripted arrival.
+- Radio message from sister.
+- Reach Black Hollow entrance.
+- Objective: find the radio station.
+
+**Chapter 2 — Silent Town**
+- Explore abandoned streets.
+- Find a newspaper: “Black Hollow Disaster — 15 Years Ago.”
+- Find a clue showing the sister’s name linked to the incident.
+
+**Chapter 3 — Police Station**
+- Find a weapon and ammunition.
+- First enemy encounter.
+- Search records for a hospital/facility lead.
+
+**Chapter 4 — Hospital**
+- Find a key.
+- Solve the switch puzzle.
+- Unlock the basement.
+
+**Chapter 5 — Highway**
+- Driving sequence.
+- Obstacles and limited fuel.
+- Reach the facility access road.
+
+**Chapter 6 — Underground Facility**
+- Discover that the experiment involved memory/consciousness.
+- Find evidence that the sister was involved.
+- Face one stronger enemy or simple boss.
+
+**Chapter 7 — Ending**
+- Escape / rescue / destroy the experiment.
+- For MVP, implement one ending; additional choices can be added after the complete path works.
+
+### Story flags
+Use named flags rather than fragile numeric values:
+- `found_newspaper`
+- `found_police_report`
+- `obtained_pistol`
+- `hospital_power_restored`
+- `puzzle_solved`
+- `facility_unlocked`
+- `sister_message_received`
+- `final_choice_made`
+
+Each chapter should specify:
+- Entry condition
+- Required objective
+- Clues/items
+- Exit condition
+- What state/flag changes
+
+---
+
+## 10. Testing strategy
+
+Testing is not a final activity. Every phase has a verification gate.
+
+### Manual testing log
+Create `docs/testing-log.md` with this format:
+
+```markdown
+## Test: P03 Movement and Collision
+Date:
+Build/commit:
+Tester:
+
+| Test | Expected result | Actual result | Pass/Fail |
+|---|---|---|---|
+| Move left | Player moves left | | |
+| Move right | Player moves right | | |
+| Diagonal | No speed advantage | | |
+| Wall collision | Player stops at wall | | |
+| Boundary | Player stays in world | | |
+
+Issues:
+Fix:
+Retest:
+```### Automated tests
+Test pure logic without launching the game window where possible:
+- Health cannot exceed max.
+- Damage cannot reduce health below zero.
+- Ammo decreases on firing.
+- Reload cannot exceed reserve.
+- Door requirements.
+- Puzzle sequence.
+- Fuel cannot become negative.
+- Vehicle health cannot exceed maximum.
+- Chapter objective completion.
+
+Example test idea:
+```python
+import unittest
+
+class HealthTests(unittest.TestCase):
+    def test_healing_does_not_exceed_max(self):
+        health = 90
+        max_health = 100
+        health = min(max_health, health + 30)
+        self.assertEqual(health, 100)
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+Run tests:
+```bash
+python -m unittest discover -s tests
+```
+
+### Regression testing
+Whenever a new feature is added, re-test earlier features:
+- Menu
+- Movement
+- Collision
+- Interaction
+- Enemy
+- Shooting
+- Puzzle
+- Driving
+- Story
+- Pause
+- Restart
+- Win/lose
+
+Do not accept a feature that works only in a new test room but breaks the actual game.
+
+---
+
+## 11. Debugging workflow
+
+When something fails:
+
+1. Reproduce the issue consistently.
+2. Write down the exact action that causes it.
+3. Read the terminal traceback from the bottom upward.
+4. Identify the first relevant file and line.
+5. Fix one issue at a time.
+6. Restart the game and repeat the test.
+7. Run regression tests.
+8. Record the fix.
+
+### Temporary debug display
+Useful temporary information:
+- Player position
+- Player health
+- Game state
+- Enemy position/health
+- Bullet count
+- Collision rectangles
+- Current objective
+- Driving speed/fuel/health
+
+Use a debug toggle (e.g., F3). Remove or disable it in the final build unless it is useful for the presentation.
+
+---
+
+## 12. Asset and visual strategy
+
+### Start with placeholders
+Use rectangles, circles, and text during early development. Do not delay mechanics while searching for art.
+
+Placeholder palette:
+- Background: near-black
+- Wall: dark gray
+- Player: pale blue or white
+- Enemy: red
+- Item: yellow
+- Interactable: cyan
+- Objective marker: white/yellow
+
+### Replace placeholders progressively
+Suggested asset order:
+1. Player sprite
+2. Enemy sprite
+3. Tiles/walls
+4. Door and key
+5. Items
+6. Vehicle
+7. UI icons
+8. Background decorations
+
+### Asset consistency
+Choose one visual style and maintain:
+- Pixel-art size
+- Perspective (top-down)
+- Color palette
+- Sprite scale
+- Animation frame size
+
+For MVP, simple top-down 2D pixel art is recommended.
+
+---
+
+## 13. Save data and configuration (optional)
+
+For an MVP, save only:
+- Sound volume
+- Best score (if score exists)
+- Completed ending (optional)
+
+Use JSON:
+```json
+{
+  "volume": 0.7,
+  "best_score": 0,
+  "completed": false
+}
+```
+
+Validate loaded data and fall back to defaults if the file is missing or invalid. Do not save critical story state until the save/load system is tested.
+
+---
+
+## 14. Performance and stability
+
+Target a stable, responsive desktop window.
+
+Checklist:
+- Avoid creating large numbers of objects every frame.
+- Remove dead enemies and expired bullets from lists.
+- Avoid loading images/audio repeatedly during gameplay.
+- Load assets once.
+- Keep update logic simple.
+- Use `dt` for movement and timers.
+- Test on the target laptop/computer.
+- Keep a playable build before major changes.
+
+---
+
+## 15. Version control and backups
+
+Git is recommended.
+
+Initial:
+```bash
+git init
+git add .
+git commit -m "P01: working window"
+```
+
+At each completed checkpoint:
+```bash
+git add .
+git commit -m "P03: player movement and collision verified"
+```
+
+Suggested milestones:
+- `P01_WINDOW_OK`
+- `P02_MENU_OK`
+- `P03_MOVEMENT_COLLISION_OK`
+- `P04_MAP_OK`
+- `P05_INTERACTION_ITEMS_OK`
+- `P06_ENEMY_SURVIVAL_OK`
+- `P07_COMBAT_OK`
+- `P08_ATMOSPHERE_OK`
+- `P09_STORY_OK`
+- `P10_PUZZLE_OK`
+- `P11_DRIVING_OK`
+- `P12_UI_OK`
+- `P13_MVP_COMPLETE`
+- `P14_PRESENTATION_READY`
+
+Do not commit secrets or private information. Keep large unlicensed assets out of the repository.
+
+---
+
+## 16. Three-minute presentation plan
+
+The presentation is a demo-first explanation. Do not try to explain every code file.Suggested timing:
+- **0:00–0:25 — Idea and story:** DEAD SIGNAL, the missing sister, abandoned town, mystery.
+- **0:25–0:55 — Core gameplay:** exploration, clues, survival, puzzle.
+- **0:55–1:35 — Demonstration:** movement, interaction, shooting.
+- **1:35–2:05 — Driving:** show the driving mode and obstacles.
+- **2:05–2:35 — Technical approach:** Python, Pygame Zero, states, classes, collision, input, timers, lists.
+- **2:35–3:00 — Result and conclusion:** playable loop, what makes it original, lessons learned.
+
+### Technical topics to mention
+- Game loop (`draw` / `update`)
+- State management
+- Object-oriented programming (Player, Enemy, Bullet, Vehicle)
+- Input handling
+- Collision detection
+- Lists of enemies/bullets/items
+- Timers/cooldowns
+- Story progression with flags
+- Testing and incremental development
+
+---
+
+## 17. Definition of done
+
+The project is considered complete when:
+
+### Application
+- [ ] Opens as a desktop window.
+- [ ] Has a working main menu.
+- [ ] Can be launched using a documented command.
+- [ ] Exits without errors.
+
+### Gameplay
+- [ ] Player movement works.
+- [ ] Collision works.
+- [ ] Exploration and interaction work.
+- [ ] Items can be collected.
+- [ ] At least one enemy exists.
+- [ ] Combat/shooting works.
+- [ ] Health and ammunition work.
+- [ ] At least one puzzle works.
+- [ ] Driving mode works.
+- [ ] Story objectives progress.
+- [ ] At least one ending is reachable.
+- [ ] Game-over and restart work.
+
+### Quality
+- [ ] No critical crash in a complete playthrough.
+- [ ] No progression softlocks.
+- [ ] Controls are displayed.
+- [ ] UI is readable.
+- [ ] Sound can be muted/lowered (if sound is implemented).
+- [ ] Assets have documented sources/licenses.
+- [ ] Final presentation build is tested.
+
+---
+
+## 18. How to work with an AI coding assistant during development
+
+Use a strict incremental prompt for every phase:
+
+> We are developing DEAD SIGNAL using Python and Pygame Zero. Follow the project blueprint. Work only on Phase [NUMBER] and its checkpoint. First inspect the current files and explain the planned changes. Do not rewrite unrelated systems. Implement the smallest change that completes this phase. Then give exact commands to launch and test it, a checklist of expected results, and likely failure points. Do not claim verification unless I run the test or you can execute it in the available environment. Keep the code beginner-readable and comment important logic. Wait for my test results before moving to the next phase.
+
+### AI development rules
+- Ask for one phase at a time.
+- Provide current code/files when the assistant needs to inspect them.
+- Do not allow an assistant to replace the whole project when a small patch is enough.
+- Require a run command and verification checklist for each change.
+- If an error occurs, fix the error before adding a new feature.
+- Keep a known-good checkpoint.
+- Ask for an explanation of code you do not understand.
+- Verify every claimed feature manually.
+
+---
+
+## 19. Recommended immediate next step
+
+Start with **Phase 1 only**.
+
+1. Install Python and Pygame Zero.
+2. Create the virtual environment.
+3. Create the starter `game.py`.
+4. Launch the window.
+5. Confirm every Phase 1 verification item.
+6. Save a checkpoint.
+
+Do not implement story, enemies, driving, or combat yet. The project should grow from a verified window into a verified game.
+
+---
+
+## 20. Development checklist (master tracker)
+
+- [ ] Environment installed
+- [ ] Virtual environment activated
+- [ ] P01 — Window verified
+- [ ] P02 — Menu verified
+- [ ] P03 — Movement/collision verified
+- [ ] P04 — Map verified
+- [ ] P05 — Items/interactions verified
+- [ ] P06 — Enemy/survival verified
+- [ ] P07 — Combat verified
+- [ ] P08 — Atmosphere verified
+- [ ] P09 — Story verified
+- [ ] P10 — Puzzle verified
+- [ ] P11 — Driving verified
+- [ ] P12 — UI verified
+- [ ] P13 — Full MVP playthrough verified
+- [ ] P14 — Polish/presentation verified
+- [ ] Final 3-minute demo rehearsed
+
+---
+
+**Project principle:** Keep DEAD SIGNAL ambitious in its story but deliberately small in its first playable implementation. A complete, tested game with exploration, one enemy, shooting, one puzzle, one driving section, and one ending is the target. Expand only after that target works.---
+
+# VERSION 2.0 UPDATE — VISUAL DESIGN, CHARACTER REFERENCES & PLAYABLE BUILD
+
+This update makes the original blueprint more specific about what the player, enemies, locations, props, animations, and finished playable build should look like. It also aligns the implementation with techniques covered in the uploaded *Practices in Software Development* lecture material: sprite images with transparency, frame-based character animation, moving backgrounds, map design, keyboard/mouse input, collision detection, object classes, lists, timers, sound, and game states.
+
+The lecture material demonstrates these as separate practices. DEAD SIGNAL combines the relevant ideas into one small game. Do not attempt every advanced technique at once.
+
+## 20. Final game target — what “playable” means
+
+The target is an **offline, single-player, top-down 2D horror game** that can be launched on a normal laptop. The player must be able to finish one complete story route from the title screen to an ending without developer intervention.
+
+### Required complete playable route
+
+1. Title screen → Start Game.
+2. Short radio intro explains why Daniel enters Black Hollow.
+3. Town entrance → player can move, explore, and interact.
+4. Find a note/newspaper and a key item.
+5. Encounter one enemy; player can escape or defeat it.
+6. Reach the police station and collect the pistol/ammunition.
+7. Enter the hospital and solve one clue-based switch puzzle.
+8. Unlock the route to the highway and complete a short driving section.
+9. Enter the underground facility and discover the Echo Core.
+10. Trigger one final story scene and the shutdown ending.
+11. Show credits / return to title screen; allow restart and quit.
+
+**Target playtime:** approximately 10–15 minutes for the first complete version. This is a design target, not a promise until tested.
+
+### What must work before visual polish
+
+- Every required area can be reached.
+- The player cannot walk through walls or get permanently stuck.
+- Every required item can be collected once.
+- The key opens the correct door.
+- The enemy can detect, chase, damage, and be defeated or avoided.
+- The puzzle has readable instructions and a working solution.
+- The driving section can be completed with keyboard controls.
+- Objectives update correctly.
+- The final ending is reachable.
+- Pause, restart, and quit work.
+- The full route runs without crashing.
+
+Optional second ending, boss, multiple enemy types, large maps, inventory crafting, voice acting, and save slots are not required for the first playable build.
+
+## 21. Visual direction — art bible
+
+### Overall visual style
+
+Use **2D top-down pixel art with a consistent 3/4 top-down view**. The player, enemies, furniture, cars, doors, and pickups must share the same perspective. Avoid mixing side-view characters with top-down environments.
+
+- Base resolution: 960 × 600 or 1280 × 720. Choose one and design all assets to match it.
+- Pixel scale: use a consistent tile grid, recommended 32 × 32 world pixels per tile.
+- Rendering: scale the complete game image consistently if a low-resolution pixel-art canvas is used.
+- Palette: charcoal, blue-gray, desaturated green, muted brown; use restrained red for danger and cyan/amber for important interactive objects.
+- Lighting: dark environment with readable paths, pools of light, windows, street lamps, and a flashlight effect. Never make the screen so dark that players cannot see collision hazards or objectives.
+- Texture: subtle grain or dithering only; avoid heavy filters that make objects unclear.
+- UI: clean, high-contrast, compact survival-horror HUD. Keep the interface visually separate from the world.
+
+### Visual hierarchy
+
+At normal gameplay zoom, the player must be the easiest moving character to identify. Enemies must be visually distinct from scenery. Interactive items must be distinguishable by silhouette and a restrained highlight. Decorative clutter must never look like a pickup, door, enemy, or obstacle.
+
+## 22. Character design referencesThese are original design specifications for the artist or image-generation workflow. They are not claims about existing game characters. Keep each character recognizable from all four movement directions.
+
+### Daniel — playable protagonist
+
+**Role:** Young adult searching for his missing sister.
+
+**Silhouette and outfit:** Average-height, slim/average build; short dark hair; dark navy/charcoal jacket with a raised collar; muted gray shirt; dark trousers; sturdy brown boots; small shoulder bag; flashlight held in one hand. Keep the jacket and flashlight silhouette recognizable at small scale.
+
+**Palette:** charcoal/navy clothing, pale skin highlights, muted brown bag/boots, warm pale-yellow flashlight beam. Avoid bright clothing that clashes with the horror setting.
+
+**Required sprite views:** front, back, left, right. Add diagonal views only if the chosen animation workflow supports them consistently.
+
+**Required animation states:** idle, walk, hurt, interact, shoot/aim, death. For the MVP, idle + walk + shoot + hurt are sufficient; interaction can use a short pose or a simple overlay.
+
+**Animation reference:** Create a 4–6 frame walk cycle per direction as a practical first target. The lecture slides describe using a short sequence of adjacent frames with small motion differences; follow that principle. Keep frame dimensions identical and align the feet to the same baseline to prevent visual jitter.
+
+### Emily — sister seen in transmissions
+
+**Role:** Daniel's missing younger sister; appears in radio dialogue, recorded footage, and the final reveal.
+
+**Design:** Similar family resemblance to Daniel through hair/face palette, but with a lighter gray-blue jacket, small pendant or ID tag, and a researcher access card. In recorded imagery, use subtle signal distortion rather than changing her basic design.
+
+**Required MVP assets:** one portrait, one small radio-transmission portrait, and one static recorded-video/terminal image. Full playable animation is not needed.
+
+### The Hollowed — standard enemy
+
+**Role:** Main basic threat in the town.
+
+**Silhouette:** Human-like but hunched, uneven shoulders, long arms, slow dragging posture. Keep its outline clearly different from Daniel. Avoid excessive detail; readable shape matters more than gore.
+
+**Palette:** desaturated gray-green skin/clothing with a small muted red accent around the head or chest. Do not use the same colors as interactive items.
+
+**Behavior states:** idle/shamble, alert, chase, attack, hurt, death.
+
+**Animation:** 4-frame walk/shamble loop; 2–3 frame attack; brief hit flash; short death animation or fade. MVP can use a small number of frames, provided timing is consistent.
+
+### Optional stronger enemy — Facility Subject
+
+Only add after the full playable route works. Larger silhouette, slow movement, higher health, distinctive red emergency-light reflection. Do not add a boss fight unless there is time to test it properly.
+
+## 23. Environment and object design references
+
+Use a consistent tile kit and repeatable prop language. A small number of well-made objects is better than a large collection of mismatched images.
+
+### Town exterior — Black Hollow
+
+- Road: cracked asphalt tiles, faded lane markings, puddles.
+- Pavement: broken sidewalk, weeds, drains.
+- Buildings: dark brick/concrete walls, boarded windows, broken shop signs.
+- Street props: street lamps, telephone poles, bins, benches, parked cars, road barriers.
+- Atmosphere: light fog layers, occasional rain, distant silhouettes, limited flickering lights.
+- Navigation: streets and walkable ground must be visually distinct from walls, fences, and blocked debris.
+
+### Police station
+
+- Reception desk, filing cabinets, evidence board, radio, lockers, weapon cabinet, desk lamp.
+- Important pickups: pistol, ammunition, police report, hospital key or access clue.
+- Use a clear highlight/interaction prompt when Daniel is close enough to inspect an object.
+
+### Hospital
+
+- Repeating corridor tiles, patient-room doors, beds, wheelchairs, medical carts, monitors, emergency lights, broken glass.
+- Puzzle room: four clearly numbered or symbol-marked switches, a readable clue note, and a door indicator that visibly changes when solved.
+- Avoid placing decorative objects over the player's path or puzzle controls.### Highway / driving section
+
+- Road tiles, lane edges, guardrails, broken vehicles, road cones, fallen tree, warning signs, fuel pickup.
+- Vehicle sprite: top-down compact dark car with visible headlights and damage state.
+- Driving camera should keep the car and upcoming obstacles visible. Use a short fixed route rather than a huge scrolling map for the MVP.
+
+### Underground facility
+
+- Metal floor tiles, reinforced doors, glass observation windows, cables, server racks, monitors, warning lights, laboratory tables, pipes.
+- Echo Core: one visually dominant machine with a central glowing core, support rings/cables, and a control terminal. Keep the interactable terminal easy to identify.
+
+### Interactable object language
+
+| Object | Visual cue | Player feedback |
+|---|---|---|
+| Collectible note | Paper/document silhouette | Brief glow/outline + “E: Read” |
+| Key | Large readable key silhouette | Pickup sound + inventory message |
+| Ammo | Small ammo box with contrasting stripe | Pickup count changes |
+| Health pack | Medical pouch/cross icon | Health bar increases |
+| Locked door | Door panel + lock indicator | “Locked — find the key” |
+| Puzzle switch | Large lever/button with number/symbol | Switch visibly changes state |
+| Radio | Antenna/radio silhouette | Static sound + dialogue panel |
+| Exit/goal | Lit doorway or clear marker | Objective prompt |
+
+## 24. Asset specification and file naming
+
+Use PNG for sprites and tiles because transparency is needed around characters and objects. The lecture material explains alpha transparency and recommends transparent PNGs for image-based game objects. Use WAV or OGG for sound effects/music supported by your installed Pygame Zero setup.
+
+Recommended asset dimensions (adjust as one consistent set):
+
+| Asset | Suggested size | Notes |
+|---|---:|---|
+| Daniel frame | 32 × 48 px or 48 × 48 px | Same dimensions for all frames |
+| Enemy frame | 48 × 48 px | Same frame box for all states |
+| Small item | 16 × 16 or 24 × 24 px | Transparent background |
+| Door / prop | 32 × 64 or tile multiples | Align to grid |
+| Tile | 32 × 32 px | Reusable terrain/wall/floor tiles |
+| Vehicle | 64 × 96 px | Top-down orientation; rotate only if sprite art supports it |
+| UI icon | 16–32 px | High contrast |
+| Portrait | 128 × 128 px | Dialogue/radio UI |
+
+Use descriptive lowercase names, for example:
+
+```text
+assets/images/player/daniel_idle_down.png
+assets/images/player/daniel_walk_down_0.png
+assets/images/player/daniel_walk_down_1.png
+assets/images/player/daniel_walk_down_2.png
+assets/images/player/daniel_walk_down_3.png
+assets/images/enemies/hollowed_idle.png
+assets/images/enemies/hollowed_walk_0.png
+assets/images/items/item_key.png
+assets/images/items/item_ammo.png
+assets/images/environment/tile_road.png
+assets/images/environment/tile_wall.png
+assets/images/props/prop_radio.png
+assets/images/props/prop_hospital_bed.png
+assets/images/vehicle/car_idle.png
+assets/images/ui/icon_health.png
+assets/images/ui/icon_ammo.png
+assets/sounds/footstep.ogg
+assets/sounds/pistol_fire.wav
+assets/sounds/radio_static.ogg
+assets/music/town_ambience.ogg
+```
+
+Create `docs/asset-credits.md` with asset name, creator/source, license, attribution requirement, and any edits made. Do not use copyrighted characters or game screenshots as production assets. Use reference images only to guide original work.
+
+## 25. Smooth animation and visual quality standards
+
+“Smooth” means consistent timing, aligned sprites, responsive movement, readable feedback, and stable frame rate—not adding a visual effect to everything.
+
+### Game loop discipline
+
+- Update positions, animation timers, collisions, AI, and game states in `update(dt)`.
+- Draw the already-updated state in `draw()`.
+- Do not move objects inside `draw()`.
+- Use elapsed time (`dt`) for movement and animation timing so motion is not tied to frame rate.
+- Load images and sounds once; never load files every frame.
+
+### Animation rules
+
+1. Use sprite frames with identical dimensions.
+2. Keep character feet/center aligned across frames.
+3. Change animation frame based on elapsed time, not every rendered frame.
+4. Use separate animation speeds for idle, walking, attack, and death.
+5. Stop walking animation when movement input stops; return to idle.
+6. Face the last movement/aim direction.
+7. Use a brief hit flash or small knockback for damage feedback.
+8. Use object-specific animation only where it communicates state: flickering lamp, radio static, door opening, switch activation, machine pulse.
+9. Do not animate every decorative object; this creates visual noise and wastes time.### Smooth movement
+
+- Use `position += velocity * dt`.
+- Normalize diagonal movement.
+- Use acceleration/deceleration only if it improves control; for the top-down player, responsive start/stop movement is preferable.
+- Prevent movement through walls with axis-separated collision resolution.
+- Use a consistent camera follow rule and avoid sudden camera jumps.
+
+### Visual effects — MVP-safe versions
+
+| Effect | First playable version | Polish version |
+|---|---|---|
+| Flashlight | Soft circular/cone overlay or simple visible light radius | Layered mask and gradient |
+| Fog | One or two slowly moving translucent layers | Multiple parallax layers |
+| Rain | Small capped particle list | More varied particle speeds |
+| Radio interference | Brief static overlay + audio | Animated scan lines/glitch |
+| Lamp flicker | Timed brightness changes | Subtle light halo |
+| Hit feedback | Short red/white flash | Small screen shake + particles |
+| Door | Swap closed/open sprite | Short frame animation |
+| Pickups | Static sprite + highlight | Gentle pulse/bob |
+
+Keep effects lightweight. Cap particle counts and remove expired particles from lists. Make sure effects never hide the player, enemies, doors, or objectives.
+
+## 26. Map, camera, and background movement
+
+The course material covers map design, large backgrounds viewed through a smaller screen, continuous scrolling, and multiple background layers moving at different speeds. Apply these ideas selectively:
+
+- Build the world from a tile grid or a small set of fixed rooms.
+- Begin with a screen-sized test room; add camera scrolling only after collision is stable.
+- If the map is larger than the window, keep player/world positions in world coordinates and apply one camera offset when drawing every world object.
+- Keep collision in world coordinates; do not mix screen coordinates and world coordinates.
+- Use parallax only for non-collidable distant scenery such as fog, skyline, or far trees.
+- Do not scroll the floor/walls independently from their collision geometry.
+- For the highway, a simple short scrolling road is enough. Use a seamless/tiled background if it loops; check that the edges connect without visible seams.
+
+## 27. Object classes and data collections
+
+Use beginner-readable classes and lists, following the lecture examples of structures/classes, arrays/lists, and object-oriented drawing/updating.
+
+Suggested runtime collections:
+
+```python
+walls = []
+enemies = []
+bullets = []
+items = []
+interactables = []
+particles = []
+```
+
+Each object should own its state and, where appropriate, its `update(dt)` and `draw()` behavior. Remove dead/expired objects safely. Avoid modifying a list while iterating over it; build a filtered list or iterate over a copy.
+
+Keep game rules separate from rendering. Example: `enemy.take_damage()` changes health/state; `enemy.draw()` only displays the enemy.
+
+## 28. Sound design plan
+
+Sound is part of the atmosphere but must not block the playable milestone.
+
+**Minimum audio set:** radio static, radio transmission cue, footsteps, pistol shot, enemy hit/death, item pickup, door/switch interaction, one ambient loop, and one ending cue.
+
+**Mixing rules:**
+- Keep dialogue/radio voice or text cue above ambience.
+- Keep gunshots short and not painfully loud.
+- Avoid constant loud music; use quiet ambience and silence for tension.
+- Add master volume and mute controls if time allows.
+- Test all audio on laptop speakers, not only headphones.
+- Use licensed or original audio and document sources.
+
+## 29. Updated project structure
+
+Extend the original folder structure only as needed:
+
+```text
+dead-signal-game/
+├── game.py
+├── settings.py
+├── player.py
+├── enemy.py
+├── bullet.py
+├── world.py
+├── items.py
+├── interactables.py
+├── vehicle.py
+├── story.py
+├── animation.py
+├── effects.py
+├── audio.py
+├── ui.py
+├── collision.py
+├── assets/
+│   ├── images/
+│   │   ├── player/
+│   │   ├── emily/
+│   │   ├── enemies/
+│   │   ├── tiles/
+│   │   ├── environment/
+│   │   ├── props/
+│   │   ├── items/
+│   │   ├── vehicle/
+│   │   └── ui/
+│   ├── sounds/
+│   └── music/
+├── docs/
+│   ├── design.md
+│   ├── asset-credits.md
+│   └── testing-log.md
+└── tests/
+```Do not create all modules at the beginning if they are empty. Create a file when its phase requires it.
+
+## 30. Revised build order — playable first, visual polish second
+
+The original 14 checkpoints remain useful. The following order clarifies the quality gates and the minimum complete route.
+
+### Gate A — Functional prototype
+
+- P01 Window and menu.
+- P02 Player movement and collision.
+- P03 One test room and camera (if needed).
+- P04 Interaction and pickups.
+- P05 One enemy and health.
+- P06 Shooting and ammunition.
+
+**Gate A result:** a small room where the player can move, interact, fight, take damage, and restart.
+
+### Gate B — Complete playable story route
+
+- P07 Town map and police station.
+- P08 Story dialogue, clues, and objective progression.
+- P09 Hospital puzzle and locked route.
+- P10 Short driving segment.
+- P11 Facility and final reveal/ending.
+- P12 Pause, game-over, restart, HUD, and complete regression test.
+
+**Gate B result:** a complete offline game that can be played from start to finish using placeholder or simple consistent art.
+
+### Gate C — Visual and audio polish
+
+- P13 Replace placeholders with consistent character, enemy, tiles, props, vehicle, and UI assets.
+- P14 Add walk/attack/door/radio animations, lighting, fog, limited rain, and sound.
+- P15 Performance, accessibility/readability, final testing, packaging, and presentation capture.
+
+**Gate C result:** the complete playable game has a consistent visual identity and smooth presentation.
+
+Do not postpone all testing until Gate C. Test after every individual phase and run a complete playthrough after every major integration.
+
+## 31. Reference guide from the course lecture material
+
+Use these lecture topics as implementation references. The exact slide numbering refers to the consolidated study guide uploaded with this project; consult the original slides for the code screenshots and diagrams.
+
+| Course reference | Topic from the lecture material | How DEAD SIGNAL uses it |
+|---|---|---|
+| Practices in Software Development-5, slides 7–14 and 31–34 | PNG alpha transparency, image loading, sprite sequences, background music | Transparent player/enemy/item sprites; frame-based animation; audio cues |
+| Practices in Software Development-6, slides 8–22 | Moving backgrounds, character movement, multiple background speeds | Camera/scrolling road and subtle parallax fog; player animation |
+| Practices in Software Development-7, slides 8–20 | Map design, large background with smaller viewport, continuous ground, jump/movement stages | Tile map, room layout, world/camera coordinates, environment design |
+| Practices in Software Development-8, slides 33–50 | Pygame Zero basics, `draw()`, `update()`, actors/images, collision, moving obstacles | Main game loop, actor/sprite rendering, collision and object movement |
+| Practices in Software Development-9, slides 8–26 | Rotating/moving background, bullets, enemies, scores, collision, music, failure state | Combat loop, enemy/bullet lists, hit detection, game-over, sound |
+| Practices in Software Development-4 2026, slides 7–22 | Map generation, player/enemy movement, collision patterns | Collision design and clear map boundaries |
+| Practices in Software Development-3, slides 7–18 | Arrays/lists of objects, batch drawing, keyboard input, object collections | Lists for bullets/enemies/items and efficient draw/update loops |
+
+**Important:** Some lecture slides use C/C++ or Windows-specific APIs. Do not copy those APIs directly into the Python/Pygame Zero project. Transfer the underlying concepts—animation frames, alpha transparency, lists, collision, timers, and state management—using Python/Pygame Zero equivalents.
+
+## 32. Final visual acceptance checklist
+
+### Character readability
+- [ ] Daniel is identifiable at gameplay scale.
+- [ ] Daniel has consistent front/back/left/right appearance.
+- [ ] Walking frames have the same dimensions and aligned feet.
+- [ ] Enemy silhouette is distinct from Daniel and background props.
+- [ ] Emily's portrait/recording is visually consistent across scenes.### Environment readability
+- [ ] Walkable floor differs clearly from solid walls.
+- [ ] Doors are recognizable as doors.
+- [ ] Collectibles are distinct from decoration.
+- [ ] Interactable objects display a prompt in range.
+- [ ] Important paths and exits are visible.
+- [ ] Fog and darkness do not hide gameplay-critical objects.
+
+### Smoothness
+- [ ] Player movement uses `dt` and feels responsive.
+- [ ] Animation does not jitter or drift.
+- [ ] Enemy animation matches its movement state.
+- [ ] Bullets move consistently and disappear when expired/hit.
+- [ ] Door/switch/pickup feedback is immediate.
+- [ ] Camera movement is stable.
+- [ ] Effects remain lightweight and do not cause stutter.
+
+### Playability
+- [ ] Full story route is completable offline.
+- [ ] Controls are shown in the game.
+- [ ] Objectives guide the player.
+- [ ] Puzzle solution can be understood from the clue.
+- [ ] Driving segment is fair and completable.
+- [ ] Final ending triggers correctly.
+- [ ] Pause/restart/quit work.
+
+## 33. Updated AI coding prompt
+
+Use this prompt for each development phase:
+
+> We are building DEAD SIGNAL, an offline, single-player 2D top-down pixel-art survival-horror game using Python and Pygame Zero. Follow the latest Version 2.0 development blueprint. Preserve the established art direction: Daniel wears a dark jacket, carries a flashlight and shoulder bag; the Hollowed enemy has a hunched silhouette; Black Hollow uses a consistent 32-pixel tile grid, dark blue-gray palette, readable doors/items, and restrained lighting. Work only on the phase I request. First inspect the existing project files. Do not rewrite unrelated code. Keep update logic separate from draw logic, use elapsed time (`dt`) for movement/animation, load assets once, use transparent PNG sprites, and keep collision geometry aligned with the map. Implement the smallest testable change, provide the exact launch command, and give me a clear manual test checklist. Do not claim a feature is verified until it has actually been run and tested. Wait for my test results before moving to the next phase.
+
+## 34. Immediate next step
+
+Start with a **functional prototype**, not the final art package:
+
+1. Create the virtual environment and install Pygame Zero.
+2. Launch the title screen.
+3. Create Daniel as a simple temporary sprite/shape.
+4. Implement movement and wall collision in one small test room.
+5. Verify smooth movement and animation timing.
+6. Only then build the first real town room and replace the placeholder with the final Daniel sprite.
+
+This order prevents a common failure: spending too much time collecting or generating art before the game is actually playable.

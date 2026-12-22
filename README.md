@@ -1,0 +1,99 @@
+# DEAD SIGNAL — The Town That Disappeared
+
+An offline, single-player, top-down horror mystery made with **Python and Pygame**, with Pygame Zero support.
+
+Daniel receives a radio transmission from his sister Emily, who disappeared three years ago. Following her signal into Black Hollow, he explores abandoned buildings, fights creatures and armed guards, restores emergency power, and uncovers the experiment beneath the town.
+
+## Features
+
+- Five exploration areas: Main Street, Police Station, Memorial Hospital, Service Depot, and Underground Facility.
+- Mouse-aimed combat, enemy attack warnings, health pickups, and cover.
+- Clues, a journal, contextual objectives, locked routes, and a breaker puzzle.
+- A steerable town car and a separate highway survival section.
+- Two endings and in-session retry checkpoints.
+- Procedural pixel art, flashlight lighting, fog, rain, synthesized music and sound.
+- Optional Windows speech narration for dialogue and objectives.
+
+## Run locally
+
+Use Python 3.11 or 3.12. From this repository's root:
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment:
+
+```powershell
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Then install and launch:
+
+```bash
+python -m pip install -r dead-signal-game/requirements.txt
+cd dead-signal-game
+python game.py
+```
+
+On Windows, you can also double-click `dead-signal-game/run_game.bat` with Python installed and available on PATH.
+
+When Pygame Zero is installed, `python game.py` uses its windowed runner. Without Pygame Zero, the plain-Pygame fallback starts fullscreen and supports F11 or Alt+Enter to toggle window mode.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| WASD / arrows | Move; control the car while driving |
+| Mouse / left click | Aim / fire |
+| E | Interact or enter/exit the town car |
+| F inside town car | Start highway trip once the access card is found |
+| R | Reload |
+| J | Journal |
+| Space / Enter / click | Advance dialogue |
+| Esc | Pause |
+| M | Mute audio |
+| V | Toggle narration |
+
+The current configuration starts Daniel with a pistol and unlimited ammunition. Change `START_WITH_PISTOL` and `UNLIMITED_AMMO` in `dead-signal-game/settings.py` to disable these assists. Checkpoints are kept in memory and are lost when the application closes.
+
+## Tests
+
+From `dead-signal-game/`:
+
+```bash
+python -m unittest discover tests
+python tests/playthrough.py
+```
+
+Both run with headless SDL drivers. The playthrough bot follows the story route through one ending and back to the title; it restores player health by default, so it checks progression rather than survival balance. Add `--shots` to save screenshots locally or `--mortal` to disable the health assist.
+
+GitHub Actions runs the logic tests on Windows and Linux with Python 3.12, plus the automated playthrough on Linux.
+
+## Project structure
+
+| Path | Purpose |
+|---|---|
+| `dead-signal-game/game.py` | Application entry point and event loop adapters |
+| `dead-signal-game/core.py` | State machine, game coordination, interactions, checkpoints, rendering |
+| `dead-signal-game/player.py`, `enemy.py`, `bullet.py` | Characters and combat |
+| `dead-signal-game/maps.py`, `world.py`, `collision.py` | Tile layouts, objects, collision |
+| `dead-signal-game/story.py` | Dialogue, clues, objectives, endings |
+| `dead-signal-game/vehicle.py` | Town and highway driving |
+| `dead-signal-game/sprites.py`, `effects.py`, `ui.py` | Art, lighting, effects, interface |
+| `dead-signal-game/audio.py`, `voice.py` | Synthesized audio and Windows narration |
+| `dead-signal-game/tests/` | Logic tests and playthrough bot |
+| `dead-signal-game/docs/` | Design notes, testing history, presentation script, credits |
+| `idea.txt` | Original development blueprint; some plans differ from the current implementation |
+
+See the [game guide](dead-signal-game/README.md) for the story route (spoilers), [design notes](dead-signal-game/docs/design.md), and [asset credits](dead-signal-game/docs/asset-credits.md).
+
+## License
+
+Licensed under the [MIT License](LICENSE). Copyright (c) 2026 Ridoy Kumar Adhikary. Dependencies retain their own licenses.
