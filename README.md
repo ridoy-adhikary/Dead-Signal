@@ -1,4 +1,20 @@
-## [Download Dead Signal.exe](https://github.com/ridoy-adhikary/Dead-Signal/releases/latest/download/Dead-Signal-Windows-x64.exe)
+<div align="center">
+
+### 🎮 Your journey into Black Hollow starts here
+
+**A missing sister. A mysterious signal. A town hiding the truth.**
+
+📻 Follow the signal, survive the darkness, and uncover the full story.
+
+[![Download for Windows](https://img.shields.io/badge/⬇_DOWNLOAD_FOR_WINDOWS-Dead_Signal.exe-B91C1C?style=for-the-badge)](https://github.com/ridoy-adhikary/Dead-Signal/releases/latest/download/Dead-Signal-Windows-x64.exe)
+
+🖥️ **Windows 10/11 · 64-bit** &nbsp; | &nbsp; 📦 **Full game included** &nbsp; | &nbsp; 🐍 **No Python needed**
+
+Download the `.exe`, double-click to launch, and step into Black Hollow. Play offline once downloaded.
+
+</div>
+
+---
 
 # DEAD SIGNAL — The Town That Disappeared
 
