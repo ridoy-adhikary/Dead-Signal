@@ -34,7 +34,13 @@ These looping six-second GIFs are captured from the actual game renderer using s
 - Procedural pixel art, flashlight lighting, fog, rain, synthesized music and sound.
 - Optional Windows speech narration for dialogue and objectives.
 
-## Run locally
+## Download and play (Windows)
+
+Download **[Dead-Signal-Windows-x64.exe](https://github.com/ridoy-adhikary/Dead-Signal/releases/latest/download/Dead-Signal-Windows-x64.exe)** from the [latest release](https://github.com/ridoy-adhikary/Dead-Signal/releases/latest), then double-click it. The complete game is included. No Python installation, separate assets, or internet connection is needed to play.
+
+Requires **Windows 10/11, 64-bit**. F11 or Alt+Enter toggles fullscreen. The executable is unsigned, so Windows may display an unrecognized-app warning. Checkpoints last only for the current session.
+
+## Run from source
 
 Use Python 3.11 or 3.12. From this repository's root:
 
@@ -113,6 +119,17 @@ GitHub Actions runs the logic tests on Windows and Linux with Python 3.12, plus 
 | `idea.txt` | Original development blueprint; some plans differ from the current implementation |
 
 See the [game guide](dead-signal-game/README.md) for the story route (spoilers), [design notes](dead-signal-game/docs/design.md), and [asset credits](dead-signal-game/docs/asset-credits.md).
+
+## Build the Windows executable
+
+On Windows with standard 64-bit CPython 3.12, create and activate a virtual environment, then run:
+
+```bash
+python -m pip install -r requirements-build.txt
+python tools/build_windows.py
+```
+
+The standalone game is written to `dist/Dead-Signal-Windows-x64.exe`. GitHub Actions builds it when a `v*` tag is pushed, tests the story route inside the executable, and publishes the verified executable with a SHA-256 checksum. Packaging uses [PyInstaller one-file mode](https://pyinstaller.org/en/stable/usage.html).
 
 ## License
 

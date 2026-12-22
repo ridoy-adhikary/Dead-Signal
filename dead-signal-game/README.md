@@ -18,6 +18,10 @@ See the [repository README](../README.md#game-preview) for the title screen and 
 
 ## Play
 
+**Standalone Windows download:** get [Dead-Signal-Windows-x64.exe](https://github.com/ridoy-adhikary/Dead-Signal/releases/latest/download/Dead-Signal-Windows-x64.exe) and double-click it. No Python required. Windows 10/11, 64-bit.
+
+The instructions below are for running the source code.
+
 **Windows, easiest:** double-click `run_game.bat` (uses your installed Python and installs
 dependencies if `pygame` is missing).
 
