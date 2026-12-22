@@ -1,3 +1,5 @@
+## [Download Dead Signal.exe](https://github.com/ridoy-adhikary/Dead-Signal/releases/latest/download/Dead-Signal-Windows-x64.exe)
+
 # DEAD SIGNAL — The Town That Disappeared
 
 An offline, single-player, top-down horror mystery made with **Python and Pygame**, with Pygame Zero support.
